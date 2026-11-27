@@ -83,6 +83,9 @@ public class ConversionController {
   private final CatalogConversionFactory catalogConversionFactory;
   private final TableFormatSync tableFormatSync;
   private final CatalogSync catalogSync;
+  /** switch: set to {@code false} to skip loading every {@link MetricsProvider}. */
+  static final String METRICS_ENABLED_KEY = "xtable.metrics.enabled";
+
   List<MetricsProvider> metricsProviders = Collections.emptyList();
 
   public ConversionController(Configuration conf) {
@@ -92,6 +95,9 @@ public class ConversionController {
         CatalogConversionFactory.getInstance(),
         TableFormatSync.getInstance(),
         CatalogSync.getInstance());
+    if (!conf.getBoolean(METRICS_ENABLED_KEY, true)) {
+      return;
+    }
     metricsProviders = new ArrayList<>();
     for (MetricsProvider provider : ServiceLoader.load(MetricsProvider.class)) {
       provider.init(conf);

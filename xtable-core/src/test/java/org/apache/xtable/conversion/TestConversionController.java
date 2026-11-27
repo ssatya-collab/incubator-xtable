@@ -23,6 +23,7 @@ import static org.apache.xtable.model.storage.TableFormat.DELTA;
 import static org.apache.xtable.model.storage.TableFormat.HUDI;
 import static org.apache.xtable.model.storage.TableFormat.ICEBERG;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -65,6 +66,7 @@ import org.apache.xtable.model.storage.TableFormat;
 import org.apache.xtable.model.sync.SyncMode;
 import org.apache.xtable.model.sync.SyncResult;
 import org.apache.xtable.spi.extractor.ConversionSource;
+import org.apache.xtable.spi.metrics.MetricsProvider;
 import org.apache.xtable.spi.metrics.SyncEvent;
 import org.apache.xtable.spi.sync.CatalogSync;
 import org.apache.xtable.spi.sync.CatalogSyncClient;
@@ -97,6 +99,22 @@ public class TestConversionController {
   void setupTargetFormats() {
     when(mockConversionTarget1.getTableFormat()).thenReturn(ICEBERG);
     when(mockConversionTarget2.getTableFormat()).thenReturn(DELTA);
+  }
+
+  /** Registered in test META-INF/services so the provider loading path can be exercised. */
+  public static class NoopMetricsProvider implements MetricsProvider {
+    @Override
+    public void onTableSynced(SyncEvent event) {}
+  }
+
+  @Test
+  void testMetricsProvidersLoadedUnlessDisabled() {
+    Configuration enabled = new Configuration(false);
+    assertEquals(1, new ConversionController(enabled).metricsProviders.size());
+
+    Configuration disabled = new Configuration(false);
+    disabled.setBoolean(ConversionController.METRICS_ENABLED_KEY, false);
+    assertTrue(new ConversionController(disabled).metricsProviders.isEmpty());
   }
 
   @Test
